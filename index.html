@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AVI → MP4 | WebCodecs</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d12;--panel:#141923;--line:#2a3545;--muted:#9aa8ba;--text:#eef4fb;--accent:#83d5ff;--accent2:#b8a4ff;--good:#8be0b0;--bad:#ff9d9d}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#1a2b3b 0,transparent 40%),var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif;display:grid;place-items:center;padding:24px}main{width:min(760px,100%)}.top{display:flex;align-items:center;gap:12px;margin-bottom:25px}.logo{width:44px;height:44px;border:1px solid #45647a;border-radius:14px;display:grid;place-items:center;color:var(--accent);font-weight:800;background:#142331}.eyebrow{color:var(--accent);font-size:11px;letter-spacing:.18em;text-transform:uppercase}h1{font-size:clamp(28px,5vw,42px);line-height:1.08;margin:6px 0 10px;letter-spacing:-.04em}p{color:var(--muted);margin:0}.panel{background:linear-gradient(145deg,#171e29,#111720);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,30px);box-shadow:0 24px 70px #0006}.drop{border:1.5px dashed #52677c;border-radius:17px;padding:32px 18px;text-align:center;background:#101722}.drop.drag{border-color:var(--accent);background:#172635}.upload-icon{font-size:32px;color:var(--accent)}.drop strong{display:block;font-size:17px;margin:8px 0 4px}.small{font-size:12px;color:var(--muted)}button,.file-button{border:0;border-radius:11px;background:var(--accent);color:#08131b;padding:11px 17px;font-weight:750;cursor:pointer;display:inline-block;margin-top:15px}button:disabled{opacity:.45;cursor:not-allowed}.file-button input{display:none}.settings{display:flex;gap:12px;align-items:flex-start;background:#101722;border:1px solid var(--line);padding:14px;border-radius:13px;margin-top:14px}.settings input{accent-color:#83d5ff;margin-top:4px}.settings b{display:block;font-size:14px}.settings span span{display:block;color:var(--muted);font-size:12px}.files{display:grid;gap:10px;margin-top:18px}.file{border:1px solid var(--line);background:#101722;border-radius:13px;padding:13px}.filehead{display:flex;justify-content:space-between;gap:10px;align-items:center}.filename{font-weight:650;overflow-wrap:anywhere}.meta{font-size:12px;color:var(--muted);margin-top:3px}.status{font-size:12px;color:var(--accent)}.bar{height:5px;background:#293545;border-radius:9px;margin-top:11px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}.download{color:var(--good);font-size:13px;display:inline-block;margin-top:8px;text-decoration:none;font-weight:700}.error{color:var(--bad)}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.secondary{background:#1b2330;color:var(--text);border:1px solid var(--line)}.note{font-size:12px;color:var(--muted);margin-top:18px}.warning{border:1px solid #655333;background:#2a2418;color:#e8d5a9;border-radius:12px;padding:12px;font-size:12px;margin-top:14px}.footer{text-align:center;font-size:11px;color:#718095;margin-top:18px}#convert{min-width:170px}
+</style></head>
+<body><main>
+<div class="top"><div class="logo">AVI</div><div><div class="eyebrow">processamento acelerado no navegador</div><div style="font-weight:700">CONVERSOR WEBCODECS</div></div></div>
+<h1>Seu AVI. Um MP4 pronto.</h1><p style="margin-bottom:22px">Usa WebCodecs para decodificar e codificar vídeo, sem carregar o FFmpeg completo.</p>
+<section class="panel">
+<div class="drop" id="drop"><div class="upload-icon">↥</div><strong>Solte seus vídeos AVI aqui</strong><div class="small">ou escolha os arquivos no dispositivo</div><label class="file-button">Selecionar arquivos<input id="picker" type="file" accept=".avi,video/x-msvideo" multiple></label><div class="small" style="margin-top:10px">Somente .AVI · Você pode selecionar mais de um</div></div>
+<label class="settings"><input type="checkbox" id="upscale" checked><span><b>Ampliar vídeos abaixo de 720p</b><span>Redimensiona para 720p mantendo a proporção. Não recupera detalhes que não existem.</span></span></label>
+<div class="warning"><b>Compatibilidade:</b> AVI é apenas o recipiente. Alguns vídeos antigos usam codecs (como Motion JPEG ou áudio PCM) que o navegador pode não conseguir decodificar. Quando o AVI não for compatível com WebCodecs (ou tiver áudio), usa um conversor de compatibilidade. Esse caminho pode demorar mais, mas preserva o áudio.</div>
+<div class="files" id="files"></div><div class="actions"><button id="convert" disabled>Converter para MP4</button><button id="clear" class="secondary" disabled>Limpar lista</button></div>
+<div class="note">Os vídeos são processados localmente e não são enviados a um servidor. Na primeira utilização, o navegador baixa os componentes necessários. O caminho de compatibilidade usa FFmpeg WebAssembly e pode ser mais lento. Requer navegador com suporte a WebCodecs (Chromium/Chrome/Edge recente; suporte varia no Firefox/Zen).</div>
+</section><div class="footer">AVI → MP4 · H.264 · WebCodecs + Web-Demuxer</div></main>
+<script type="module">
+const $=s=>document.querySelector(s),picker=$('#picker'),drop=$('#drop'),filesEl=$('#files'),convertBtn=$('#convert'),clearBtn=$('#clear');let selected=[];
+const fmt=n=>n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB';
+function render(){filesEl.innerHTML='';selected.forEach((f,i)=>{const d=document.createElement('div');d.className='file';d.innerHTML=`<div class="filehead"><div style="min-width:0"><div class="filename"></div><div class="meta">${fmt(f.size)}</div></div><span class="status" id="status-${i}">Na fila</span></div><div class="bar"><i id="bar-${i}"></i></div><div id="result-${i}"></div>`;d.querySelector('.filename').textContent=f.name;filesEl.append(d)});convertBtn.disabled=!selected.length;clearBtn.disabled=!selected.length}
+function add(list){for(const f of list){if(/\.avi$/i.test(f.name)&&!selected.some(x=>x.name===f.name&&x.size===f.size))selected.push(f)}render()}
+picker.onchange=e=>{add(e.target.files);picker.value=''};['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag')}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('drag')}));drop.addEventListener('drop',e=>add(e.dataTransfer.files));clearBtn.onclick=()=>{selected=[];render()};
+function status(i,t,err=false){const el=$(`#status-${i}`);if(el){el.textContent=t;el.className='status'+(err?' error':'')}}
+let ffmpegInstance=null,ffmpegLoading=null;
+async function getFFmpeg(){
+ if(ffmpegInstance)return ffmpegInstance;
+ if(!ffmpegLoading)ffmpegLoading=(async()=>{
+  const [{FFmpeg},{toBlobURL}]=await Promise.all([
+   import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js'),
+   import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js')
+  ]);
+  const ff=new FFmpeg(),base='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
+  await ff.load({coreURL:await toBlobURL(base+'/ffmpeg-core.js','text/javascript'),wasmURL:await toBlobURL(base+'/ffmpeg-core.wasm','application/wasm')});
+  ffmpegInstance=ff;return ff;
+ })();
+ return ffmpegLoading;
+}
+async function fallbackConvert(file,i,reason){
+ status(i,'Compatibilidade AVI: carregando conversor…');$('#bar-'+i).style.width='4%';
+ const ff=await getFFmpeg(),input='input_'+i+'.avi',output='output_'+i+'.mp4';
+ await ff.writeFile(input,new Uint8Array(await file.arrayBuffer()));
+ const args=['-y','-i',input,'-map','0:v:0','-map','0:a?'];
+ if($('#upscale').checked)args.push('-vf',"scale=w='if(lt(ih,720),trunc(iw*720/ih/2)*2,iw)':h='if(lt(ih,720),720,ih)'");
+ args.push('-c:v','libx264','-preset','ultrafast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-movflags','+faststart',output);
+ ff.on('progress',({progress})=>{$('#bar-'+i).style.width=Math.max(8,Math.min(96,Math.round(progress*88+8)))+'%'});
+ status(i,'Convertendo vídeo e áudio…');await ff.exec(args);
+ const data=await ff.readFile(output),blob=new Blob([data.buffer],{type:'video/mp4'}),url=URL.createObjectURL(blob);
+ const link=document.createElement('a');link.href=url;link.download=file.name.replace(/\.avi$/i,'')+'.mp4';link.className='download';link.textContent='↓ Baixar MP4';$('#result-'+i).append(link);
+ const note=document.createElement('div');note.className='meta';note.textContent='MP4 H.264 + áudio AAC · modo compatibilidade ('+reason+').';$('#result-'+i).append(note);
+ status(i,'Concluído');$('#bar-'+i).style.width='100%';try{await ff.deleteFile(input);await ff.deleteFile(output)}catch{}
+}
+async function convert(file,i){
+ let demuxer=null,usedFallback=false;
+ try{
+  const {WebDemuxer}=await import('https://cdn.jsdelivr.net/npm/web-demuxer/+esm');
+  demuxer=new WebDemuxer({wasmFilePath:'https://cdn.jsdelivr.net/npm/web-demuxer@latest/dist/wasm-files/web-demuxer.wasm'});
+  status(i,'Analisando AVI…');await demuxer.load(file);const info=await demuxer.getMediaInfo();
+  const video=info.streams?.find(x=>x.codec_type_string==='video'),hasAudio=info.streams?.some(x=>x.codec_type_string==='audio');
+  if(!video){usedFallback=true;await demuxer.destroy();demuxer=null;return await fallbackConvert(file,i,'AVI não identificado pelo navegador')}
+  const cfg=await demuxer.getDecoderConfig('video');
+  const supported=('VideoDecoder'in window)&&!!(await VideoDecoder.isConfigSupported(cfg)).supported;
+  // Preserva o áudio: AVI com áudio segue pelo conversor completo. WebCodecs é o caminho rápido para vídeo silencioso compatível.
+  if(hasAudio||!supported){usedFallback=true;await demuxer.destroy();demuxer=null;return await fallbackConvert(file,i,hasAudio?'áudio a preservar':'codec '+(cfg?.codec||video.codec_name||'não identificado'))}
+  if(!('VideoEncoder'in window)){usedFallback=true;await demuxer.destroy();demuxer=null;return await fallbackConvert(file,i,'codificação WebCodecs indisponível')}
+  const {Muxer,ArrayBufferTarget}=await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/+esm');
+  const width=cfg.codedWidth||video.width,height=cfg.codedHeight||video.height;
+  const outH=$('#upscale').checked&&height<720?720:height,outW=Math.max(2,Math.round(width*outH/height/2)*2);
+  const fr=(video.avg_frame_rate||video.r_frame_rate||'30/1').split('/'),fps=Number(fr[0])/Math.max(1,Number(fr[1]||1)),rate=Number.isFinite(fps)&&fps>0?Math.min(60,fps):30;
+  const muxer=new Muxer({target:new ArrayBufferTarget(),video:{codec:'avc',width:outW,height:outH,frameRate:rate},fastStart:'in-memory',firstTimestampBehavior:'offset'});
+  let encErr=null,decErr=null,count=0,first=true;
+  const encoder=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>encErr=e});
+  const ec={codec:'avc1.42001f',width:outW,height:outH,bitrate:Math.max(700000,Math.min(6000000,outW*outH*rate*.08)),framerate:rate,latencyMode:'realtime',hardwareAcceleration:'prefer-hardware'};
+  const es=await VideoEncoder.isConfigSupported(ec);if(!es.supported){encoder.close();usedFallback=true;await demuxer.destroy();demuxer=null;return await fallbackConvert(file,i,'H.264 não disponível no navegador')};encoder.configure(es.config);
+  const canvas=document.createElement('canvas');canvas.width=outW;canvas.height=outH;const ctx=canvas.getContext('2d',{alpha:false});
+  const decoder=new VideoDecoder({output:frame=>{try{ctx.drawImage(frame,0,0,outW,outH);const vf=new VideoFrame(canvas,{timestamp:frame.timestamp,duration:frame.duration||Math.round(1e6/rate)});encoder.encode(vf,{keyFrame:first||count%Math.max(1,Math.round(rate*2))===0});first=false;count++;vf.close();$('#bar-'+i).style.width=Math.min(92,8+count/Math.max(100,Number(video.nb_frames)||1000)*80)+'%'}finally{frame.close()}},error:e=>decErr=e});
+  decoder.configure(cfg);status(i,`Modo rápido WebCodecs: ${width}×${height} → ${outW}×${outH}`);
+  const reader=demuxer.read('video').getReader();while(true){const {done,value}=await reader.read();if(done)break;if(decErr)throw decErr;while(decoder.decodeQueueSize>10)await new Promise(r=>setTimeout(r,8));decoder.decode(value)}
+  await decoder.flush();await encoder.flush();if(decErr)throw decErr;if(encErr)throw encErr;if(!count)throw new Error('Nenhum quadro decodificado');
+  muxer.finalize();const url=URL.createObjectURL(new Blob([muxer.target.buffer],{type:'video/mp4'})),link=document.createElement('a');link.href=url;link.download=file.name.replace(/\.avi$/i,'')+'.mp4';link.className='download';link.textContent='↓ Baixar MP4';$('#result-'+i).append(link);
+  const note=document.createElement('div');note.className='meta';note.textContent=`${count} quadros · WebCodecs rápido. O AVI não contém áudio.`;$('#result-'+i).append(note);decoder.close();encoder.close();status(i,'Concluído');$('#bar-'+i).style.width='100%';
+ }catch(e){
+  if(demuxer){try{await demuxer.destroy()}catch{}demuxer=null}
+  if(!usedFallback&&!$('#result-'+i).querySelector('.download'))return await fallbackConvert(file,i,'codec/estrutura AVI incompatível com WebCodecs');
+  throw e;
+ }finally{if(demuxer){try{await demuxer.destroy()}catch{}}}
+}
+convertBtn.onclick=async()=>{convertBtn.disabled=true;clearBtn.disabled=true;for(let i=0;i<selected.length;i++){try{await convert(selected[i],i)}catch(e){status(i,'Falha na conversão',true);const p=document.createElement('div');p.className='meta error';p.textContent=String(e?.message||e).slice(0,350);$('#result-'+i).append(p)}}convertBtn.disabled=false;clearBtn.disabled=false};
+</script></body></html>
